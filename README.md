@@ -196,7 +196,9 @@ docs/images/
 This project can be connected to hazardous voltages. It is an educational prototype and is not certified. Use an insulating enclosure, fuse the inputs, respect isolation distances and never touch the circuit while it is powered.
 
 ## Team
-
+Ahmed Abdulhakim (Hardware Design & Implementaion)
+Abdelrahman Abdellatif & Ahmed Salah (AI & Application)
+Ahmed Elsayed , Abdullah Mohammed , Mostafa Nashaat (Hardware & Firmware)
 <!-- Add names and roles -->
 
 ## License
