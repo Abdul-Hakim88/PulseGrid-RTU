@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src * data: blob: gap: 'unsafe-inline' 'unsafe-eval'; connect-src *">
+<title>RTU Monitor</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <div id="banner" class="banner hidden">
+    <div class="b-text"><b id="bTitle">ESP32 not reachable</b><span id="bSub"></span></div>
+    <button id="bBtn" class="b-btn">Demo</button>
+  </div>
+
+  <header class="top">
+    <div>
+      <h1>RTU Monitor</h1>
+      <div class="sub"><span id="dot" class="dot bad"></span><span id="connText">OFFLINE</span><span class="chip" id="ipChip">192.168.4.1</span></div>
+    </div>
+    <div class="topBtns">
+      <button class="icon-btn logic-btn" id="logicBtn" aria-label="Block logic"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h4a2 2 0 0 1 2 2v4"/></svg></span><em>Logic</em></button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">&#9881;</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- PAGE 1: DASHBOARD -->
+    <section id="page-dash" class="page active">
+      <div class="seg" id="modeSeg">
+        <button data-m="1"><i>1</i>AC</button>
+        <button data-m="2"><i>2</i>DC</button>
+      </div>
+      <div class="modeNote" id="modeNote"></div>
+      <div class="grid" id="cards"></div>
+      <div class="card wide guard" id="guardCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>PROTECTION</div>
+        <div class="stat dim" id="guardStat">not configured</div>
+      </div>
+      <div class="card wide relays" id="relayCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></span>RELAYS</div>
+        <div class="relay-row">
+          <button class="relay" id="r1"><span class="rl-name">CH 1</span><span class="rl-state">OFF</span></button>
+          <button class="relay" id="r2"><span class="rl-name">CH 2</span><span class="rl-state">OFF</span></button>
+        </div>
+        <div class="stat dim" id="relayAck"></div>
+      </div>
+      <div class="card wide" id="trendCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></span><span id="trendTitle">LIVE TREND</span><span class="live" id="liveTag">&#9679; live</span></div>
+        <canvas id="trend" width="640" height="220"></canvas>
+      </div>
+      <div class="foot" id="dashFoot"></div>
+    </section>
+
+    <!-- PAGE 2: POWER FACTOR -->
+    <section id="page-pf" class="page">
+      <div class="card wide c-pf" id="pfCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3h3v3"/><path d="M21 3l-7.5 7.5"/><path d="M3 21h3v3"/><path d="M3 21l7.5-7.5"/><path d="M2 12c2.5-6 4-6 6.5 0s4 6 6.5 0 2.5-4 4-3"/></svg></span>POWER FACTOR</div>
+        <div class="val big" id="pfVal">--<u>cos&nbsp;&phi;</u></div>
+        <div class="bar2"><div id="pfFill" style="width:0%"></div></div>
+        <div class="stat dim" id="pfStat">waiting for data</div>
+      </div>
+      <div class="t-stats" style="grid-template-columns:1fr">
+        <div class="card"><div class="c-head">PF AVG</div><div class="val" id="pAvgV">--<u>cos&nbsp;&phi;</u></div></div>
+      </div>
+      <div class="card wide" id="pfTrendCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></span>POWER FACTOR TREND<span class="live" id="pfLiveTag">&#9679; live</span></div>
+        <canvas id="pfTrend" width="640" height="220"></canvas>
+        <div class="foot">PF = P / S from the Arduino 200 ms V&times;I window &middot; one point per second</div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: TEMPERATURE -->
+    <section id="page-temp" class="page">
+      <div class="card wide c-t" id="tempCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></span>TEMPERATURE</div>
+        <div class="val big" id="tempVal">--<u>&deg;C</u></div>
+        <div class="bar2"><div id="tempFill" style="width:0%"></div></div>
+        <div class="stat dim" id="tempStat">waiting for data</div>
+      </div>
+      <div class="t-stats">
+        <div class="card"><div class="c-head">MIN</div><div class="val" id="tMinV">--<u>&deg;C</u></div></div>
+        <div class="card"><div class="c-head">AVG</div><div class="val" id="tAvgV">--<u>&deg;C</u></div></div>
+        <div class="card"><div class="c-head">MAX</div><div class="val" id="tMaxV">--<u>&deg;C</u></div></div>
+      </div>
+      <div class="card wide" id="tempTrendCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></span>TEMPERATURE TREND<span class="live" id="tempLiveTag">&#9679; live</span></div>
+        <canvas id="tempTrend" width="640" height="220"></canvas>
+        <div class="foot">NTC 10 k&Omega; (&beta; = 3950) on A5 &middot; one point per second &middot; min / avg / max from saved history</div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: VIBRATION -->
+    <section id="page-vib" class="page">
+      <div class="card wide c-z" id="vibCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l3-8 4 16 3-12 2 4h5"/></svg></span>VIBRATION<span class="live" id="vibLiveTag">&#9679; live</span></div>
+        <div class="val big" id="vibState">--</div>
+        <div class="bar2"><div id="vibFill" style="width:0%"></div></div>
+        <div class="stat dim" id="vibStat">waiting for data</div>
+      </div>
+      <div class="t-stats">
+        <div class="card"><div class="c-head">LEVEL (P-P)</div><div class="val" id="vibLvl">--<u>cts</u></div></div>
+        <div class="card"><div class="c-head">MEAN</div><div class="val" id="vibMean">--<u>cts</u></div></div>
+        <div class="card"><div class="c-head">EVENTS</div><div class="val" id="vibEvN">0<u></u></div></div>
+      </div>
+      <div class="card wide" id="vibTrendCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></span>VIBRATION TREND<span class="live" id="vibTrendLiveTag">&#9679; live</span></div>
+        <canvas id="vibTrend" width="640" height="220"></canvas>
+        <div class="foot">level = peak-to-peak of the A4 piezo burst &middot; mean &lt; 130 = running normal &middot; event: mean &ge; 130, burst &ge; 150 (dashed line), a &plusmn;110 level shift while quiet, or a knock &ge; 110 on idle gear</div>
+      </div>
+      <div class="card wide" id="vibEventsCard">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>EVENT LOG</div>
+        <div id="vibEvents" class="ev-list"><div class="stat dim">no events yet</div></div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: AI AGENT -->
+    <section id="page-ai" class="page">
+      <div class="aiHead">
+        <div class="aiAvatar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V3M9 13h.01M15 13h.01M9 16.5h6"/></svg></div>
+        <div><b>RTU Assistant</b><div class="tiny">Runs fully on this phone, offline. A rule-based expert, not a large language model.</div></div>
+      </div>
+      <div id="chat" class="chat"></div>
+      <div class="chips" id="chips"></div>
+      <form id="chatForm" class="chatForm">
+        <input id="chatInput" type="text" autocomplete="off" placeholder="Ask about the readings...">
+        <button type="submit" class="send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+      </form>
+    </section>
+
+    <!-- PAGE 6: HISTORY -->
+    <section id="page-hist" class="page">
+      <div class="histTop">
+        <div><b id="histCount">0</b> readings <span class="tiny">(one every 5 s)</span></div>
+        <label class="tgl"><input type="checkbox" id="logToggle" checked><span>Recording</span></label>
+      </div>
+      <div class="histBtns">
+        <button class="btn primary" id="exportBtn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 14l2 2 4-4"/></svg> Export Excel</button>
+        <button class="btn danger" id="clearBtn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Clear history</button>
+      </div>
+      <div class="tableWrap">
+                <table id="histTable"><thead><tr><th>Time</th><th>Mode</th><th>V</th><th>I (mA)</th><th>P</th><th>PF</th><th>f (Hz)</th><th>T (&deg;C)</th><th>Vib</th></tr></thead><tbody></tbody></table>
+        <div id="histEmpty" class="empty">No readings yet.<br>A reading is saved every 5 seconds while the ESP32 is connected.</div>
+      </div>
+    </section>
+
+    <!-- PAGE 7: API RTU (online assistant) -->
+    <section id="page-apirtu" class="page">
+      <div class="aiHead">
+        <div class="aiAvatar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.6a8.5 8.5 0 0 1-9 8.4 9.7 9.7 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.5 8.5 0 0 1 9 8.6z"/><path d="M12.6 7.8 10.4 11h2.4l-.9 3.4 3.1-4.2h-2.3z"/></svg></div>
+        <div><b>API RTU</b><div class="tiny">Online assistant (Gemini). Sees the live readings, the relays, the protection limits and your saved history. Needs internet.</div></div>
+      </div>
+      <div class="apiStatus" id="apiStatus">checking...</div>
+      <div id="apiChat" class="chat"></div>
+      <div class="chips" id="apiChips"></div>
+      <form id="apiForm" class="chatForm">
+        <button type="button" class="mic" id="apiMic" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <input id="apiInput" type="text" autocomplete="off" placeholder="Ask about the readings...">
+        <button type="submit" class="send" id="apiSend" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+      </form>
+    </section>
+
+    <!-- PAGE 8: BLOCK LOGIC -->
+    <section id="page-logic" class="page">
+      <div class="blTop">
+        <button class="blBack" id="blBack" type="button">&#8249; Back</button>
+        <b>Block logic</b>
+        <label class="tgl"><input type="checkbox" id="blEnabled" checked><span>Enabled</span></label>
+      </div>
+      <div class="card wide blWarn">
+        <div class="c-head"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>RUNS ON THIS PHONE</div>
+        <div class="stat dim">The rules are checked here, on every reading the app receives, and the relay command goes to the ESP32. If the phone disconnects, closes the app or leaves the Wi-Fi, the rules stop and the relays keep their last state. The Arduino only measures; the ESP32 switches the relay.</div>
+      </div>
+      <div id="blWho" class="blWho"></div>
+      <div class="blPalette" id="blPalette"></div>
+      <div id="blRules"></div>
+      <div class="histBtns">
+        <button class="btn primary" id="blNew" type="button">+ New rule</button>
+        <button class="btn" id="blJson" type="button">JSON</button>
+        <button class="btn" id="blTest" type="button">Test now</button>
+      </div>
+      <div class="foot">Drag a block into a rule, or tap a block to add it to the highlighted rule. Tap a block inside a rule to change its value or delete it.</div>
+    </section>
+  </main>
+
+  <nav class="bar">
+    <button data-p="dash" class="active"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Dashboard</button>
+    <button data-p="pf"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3h3v3"/><path d="M21 3l-7.5 7.5"/><path d="M3 21h3v3"/><path d="M3 21l7.5-7.5"/><path d="M2 12c2.5-6 4-6 6.5 0s4 6 6.5 0 2.5-4 4-3"/></svg></span>PF</button>
+    <button data-p="temp"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></span>Temp</button>
+    <button data-p="vib"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l3-8 4 16 3-12 2 4h5"/></svg></span>Vib</button>
+    <button data-p="ai"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V3M9 13h.01M15 13h.01M9 16.5h6"/></svg></span>AI Agent</button>
+    <button data-p="apirtu"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.6a8.5 8.5 0 0 1-9 8.4 9.7 9.7 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.5 8.5 0 0 1 9 8.6z"/><path d="M12.6 7.8 10.4 11h2.4l-.9 3.4 3.1-4.2h-2.3z"/></svg></span>API RTU</button>
+    <button data-p="hist"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span>History</button>
+  </nav>
+
+  <div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="cordova.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/app.js"></script>
+<script src="js/rtu-api.js"></script>
+<script src="js/blocks.js"></script>
+</body>
+</html>
