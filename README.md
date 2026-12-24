@@ -9,7 +9,6 @@
 ![Altium](https://img.shields.io/badge/PCB-Altium%20Designer-A5915F)
 ![App](https://img.shields.io/badge/App-Cordova-4CC2E4?logo=apachecordova&logoColor=white)
 
-<img src="docs/images/device.jpg" alt="The assembled RTU" width="800">
 
 </div>
 
