@@ -197,8 +197,11 @@ This project can be connected to hazardous voltages. It is an educational protot
 
 ## Team
 Ahmed Abdulhakim (Hardware Design & Implementaion)
+
 Abdelrahman Abdellatif & Ahmed Salah (AI & Application)
+
 Ahmed Elsayed , Abdullah Mohammed , Mostafa Nashaat (Hardware & Firmware)
+
 <!-- Add names and roles -->
 
 ## License
